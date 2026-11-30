@@ -21,7 +21,7 @@ permissions: {}
 jobs:
   lint:
     name: Repository quality
-    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@ae467050dbd6e92f8072b2dc9e898bc78d093e7d # PR #683 (unreleased)
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@58e2dc7aef918536d5c801d9ec2032694ce586d1 # PR #683 (unreleased)
     permissions:
       actions: read
       contents: read
@@ -44,7 +44,7 @@ jobs:
   test:
     name: Go checks and coverage
     # TODO: Replace this candidate pin with a released SHA after https://github.com/hoverkraft-tech/ci-github-go/pull/14
-    uses: hoverkraft-tech/ci-github-go/.github/workflows/continuous-integration.yml@aed4177da04b4d2b6b28f0db54b561b2b15fca4b # PR #14 (unreleased)
+    uses: hoverkraft-tech/ci-github-go/.github/workflows/continuous-integration.yml@f895bd98053ae246e41729fec2eb99fd002e99ea # PR #14 (unreleased)
     permissions:
       actions: read
       contents: read
@@ -152,7 +152,7 @@ jobs:
   reports:
     if: always()
     needs: [lint, test, docker-build-images, test-image, chart-testing]
-    uses: hoverkraft-tech/ci-github-common/.github/workflows/publish-ci-reports.yml@ae467050dbd6e92f8072b2dc9e898bc78d093e7d # PR #683 (unreleased)
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/publish-ci-reports.yml@58e2dc7aef918536d5c801d9ec2032694ce586d1 # PR #683 (unreleased)
     permissions:
       actions: read
       contents: read
@@ -180,6 +180,6 @@ jobs:
     timeout-minutes: 5
     permissions: {}
     steps:
-      - uses: hoverkraft-tech/ci-github-common/actions/check-jobs@ae467050dbd6e92f8072b2dc9e898bc78d093e7d # PR #683 (unreleased)
+      - uses: hoverkraft-tech/ci-github-common/actions/check-jobs@58e2dc7aef918536d5c801d9ec2032694ce586d1 # PR #683 (unreleased)
         with:
           job-results: ${{ toJSON(needs) }}
