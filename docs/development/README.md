@@ -74,10 +74,10 @@ shared Go action retains the native coverage profile and validates source paths.
 One terminal `reports` job waits for all code, container and Helm checks. It
 publishes annotations and a consolidated summary with expandable details.
 Coverage uses GitHub Code Quality when available and is also submitted to
-Coveralls. Coveralls owns coverage comments; Common retains coverage in the
-summary when GitHub Code Quality is unavailable. Native Go coverage is shown as
-statement coverage; a normalized LCOV projection supplies Coveralls without
-changing the retained profile.
+Coveralls. Coveralls keeps its coverage comment. Common publishes a separate PR
+overview for test and lint results, with failures visible and successful checks
+collapsed, and retains coverage in the Actions summary. The summary labels its
+normalized line coverage separately from the native Go statement coverage.
 
 Helm validation and publication
 use the dedicated container workflows. The Harbor robot username and password
