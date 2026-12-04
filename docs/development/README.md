@@ -12,15 +12,16 @@ Use the supported Go toolchain and golangci-lint declared in the devcontainer. `
 
 ## Commands
 
-| Command         | Purpose                                           |
-| --------------- | ------------------------------------------------- |
-| `make setup`    | Install or verify dependencies                    |
-| `make lint`     | Check application code and repository files       |
-| `make lint-fix` | Apply supported formatting fixes                  |
-| `make test`     | Run tests and collect coverage                    |
-| `make audit`    | Check production dependencies for vulnerabilities |
-| `make build`    | Build locally without publishing                  |
-| `make ci`       | Run the complete local validation sequence        |
+| Command           | Purpose                                                    |
+| ----------------- | ---------------------------------------------------------- |
+| `make setup`      | Install or verify dependencies                             |
+| `make lint`       | Check application code and repository files                |
+| `make lint-fix`   | Apply supported formatting fixes                           |
+| `make test-image` | Build and test the production image with the CI Goss suite |
+| `make test`       | Run tests and collect coverage                             |
+| `make audit`      | Check production dependencies for vulnerabilities          |
+| `make build`      | Build locally without publishing                           |
+| `make ci`         | Run the complete local validation sequence                 |
 
 `make lint-repository` uses the same pinned Hoverkraft Super-Linter image and
 tool configuration as CI, without a repository validator allowlist. It checks
@@ -109,3 +110,12 @@ The existing GitHub CodeQL default setup continues to scan Go. The shared
 linter disables its additional CodeQL job because GitHub rejects advanced-setup
 results while default setup is enabled. Actionlint, Zizmor and Checkov still check
 workflow correctness and security.
+
+### Container checks
+
+`make test-image` and CI use `tests/container-image/goss.yaml` and the same runtime
+restrictions from `docker-args`. The suite starts the real entrypoint, checks the
+health probe, accepts the configured header and rejects wrong or missing values.
+It runs as the production user with a read-only root filesystem, no Linux
+capabilities and no privilege escalation. CI repeats this suite on native amd64
+and arm64 runners before chart testing and image promotion.

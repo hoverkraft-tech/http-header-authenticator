@@ -21,7 +21,7 @@ permissions: {}
 jobs:
   lint:
     name: Repository quality
-    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@26f3d6878844ec53849eec6ac75af8d14ea402e9 # 5.0.0
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@68fd463bb94cf9f7dc1db68d190cf57af3dfa8ca # PR #700 (unreleased)
     permissions:
       actions: read
       contents: read
@@ -33,13 +33,8 @@ jobs:
     with:
       # Keep the repository-managed CodeQL default setup for Go.
       codeql-languages: ""
+      # This small repository validates all files, including cross-file configuration.
       lint-all: true
-      # GO_MODULES runs the full linter recursively; standalone-file mode cannot span packages.
-      linter-env: |
-        VALIDATE_GO=false
-        GOTOOLCHAIN=local
-        IGNORE_GITIGNORED_FILES=true
-        LOG_LEVEL=INFO
 
   test:
     name: Go checks and coverage
@@ -49,21 +44,6 @@ jobs:
       actions: read
       contents: read
       id-token: write
-    with:
-      go-versions: '["1.26", "1.27"]'
-
-  chart-testing:
-    name: Test chart with the validated image
-    needs: [docker-build-images, test-image]
-    uses: hoverkraft-tech/ci-github-container/.github/workflows/helm-chart-ci.yml@a5dc1ea7c1f4c2dffc3267c5be7304d01284f2ec # 4.2.1
-    permissions:
-      contents: read
-      packages: read
-    with:
-      path: helm/chart
-      config: ct.yaml
-      images: ${{ needs.docker-build-images.outputs.built-images }}
-      helm-set: ${{ needs.test-image.outputs.helm-set }}
 
   docker-build-images:
     name: "Docker: Build Images"
@@ -91,43 +71,39 @@ jobs:
           ]
         }]
   test-image:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-latest
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
     name: Test container authentication
     needs: docker-build-images
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
     permissions:
+      actions: read
       contents: read
       packages: read
     outputs:
       validated-images: ${{ needs.docker-build-images.outputs.built-images }}
       helm-set: ${{ steps.image.outputs.helm-set }}
     steps:
-      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ github.token }}
-
-      - name: Check allowed and rejected requests against the built digest
-        env:
-          IMAGE: ${{ fromJSON(needs.docker-build-images.outputs.built-images).app.images[0] }}
-        run: |
-          container=$(docker run -d --rm --read-only --cap-drop ALL --security-opt no-new-privileges \
-            --health-interval 1s -p 127.0.0.1::8080 -e HEADER=X-Test-Token -e VALUE=ci-test-value "$IMAGE")
-          trap 'docker rm -f "$container" >/dev/null' EXIT
-          port=$(docker port "$container" 8080/tcp | cut -d: -f2)
-          url="http://127.0.0.1:$port"
-          curl --fail --retry 15 --retry-connrefused --retry-delay 1 "$url/health"
-          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Test-Token: ci-test-value' "$url/check")" = 200 # gitleaks:allow - test token
-          test "$(curl -s -o /dev/null -w '%{http_code}' -H 'X-Test-Token: wrong-value' "$url/check")" = 403 # gitleaks:allow - invalid test token
-          test "$(curl -s -o /dev/null -w '%{http_code}' "$url/check")" = 403
-          test "$(docker exec "$container" id -u)" = 10001
-          for _ in {1..15}; do
-            if test "$(docker inspect --format '{{.State.Health.Status}}' "$container")" = healthy; then
-              break
-            fi
-            sleep 1
-          done
-          test "$(docker inspect --format '{{.State.Health.Status}}' "$container")" = healthy
+          persist-credentials: false
+      - uses: hoverkraft-tech/ci-github-container/actions/docker/setup@3a669abdd308f05e7f43e16b57f0d40bed555969 # PR #1003 (unreleased)
+        with:
+          setup-buildx: "false"
+          oci-registry-username: ${{ github.actor }}
+          oci-registry-password: ${{ github.token }}
+      - name: Test the production image on each published platform
+        uses: hoverkraft-tech/ci-github-container/actions/docker/test-image@3a669abdd308f05e7f43e16b57f0d40bed555969 # PR #1003 (unreleased)
+        with:
+          image: ${{ fromJSON(needs.docker-build-images.outputs.built-images).app.images[0] }}
+          working-directory: tests/container-image
+          platform: ${{ matrix.platform }}
 
       - name: Map the validated digest into chart values
         id: image
@@ -148,3 +124,16 @@ jobs:
               `image.tag=${reference.slice(separator + 1)}@${digest}`,
               'imagePullSecrets[0].name=regcred',
             ].join('\n'));
+
+  chart-testing:
+    name: Test chart with the validated image
+    needs: [docker-build-images, test-image]
+    uses: hoverkraft-tech/ci-github-container/.github/workflows/helm-chart-ci.yml@a5dc1ea7c1f4c2dffc3267c5be7304d01284f2ec # 4.2.1
+    permissions:
+      contents: read
+      packages: read
+    with:
+      path: helm/chart
+      config: ct.yaml
+      images: ${{ needs.docker-build-images.outputs.built-images }}
+      helm-set: ${{ needs.test-image.outputs.helm-set }}
