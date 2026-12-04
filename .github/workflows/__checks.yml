@@ -21,7 +21,7 @@ permissions: {}
 jobs:
   lint:
     name: Repository quality
-    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@cc9b360c9d6fc794dcc1797d4358e16b3f6b5e0b # PR #683 (unreleased)
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@26f3d6878844ec53849eec6ac75af8d14ea402e9 # 5.0.0
     permissions:
       actions: read
       contents: read
@@ -44,7 +44,7 @@ jobs:
   test:
     name: Go checks and coverage
     # TODO: Replace this candidate pin with a released SHA after https://github.com/hoverkraft-tech/ci-github-go/pull/14
-    uses: hoverkraft-tech/ci-github-go/.github/workflows/continuous-integration.yml@4f63506f8e05ade7be4323af71d09562b1e46cba # PR #14
+    uses: hoverkraft-tech/ci-github-go/.github/workflows/continuous-integration.yml@388094568fd032e8745c061821d3f94ff9f791ad # PR #14 (unreleased)
     permissions:
       actions: read
       contents: read
