@@ -1,0 +1,137 @@
+---
+name: Internal - CI checks
+
+on:
+  workflow_call:
+    inputs:
+      candidate-images:
+        description: Build temporary candidate images for release validation
+        type: boolean
+        default: false
+    outputs:
+      chart-helm-set:
+        description: Installation overrides for the validated immutable image
+        value: ${{ jobs.test-image.outputs.helm-set }}
+      job-results:
+        description: Build and validation results for promotion
+        value: ${{ toJSON(jobs) }}
+
+permissions: {}
+
+jobs:
+  lint:
+    name: Repository quality
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@68fd463bb94cf9f7dc1db68d190cf57af3dfa8ca # PR #700 (unreleased)
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+      packages: read
+      pull-requests: write
+      security-events: write
+      statuses: write
+    with:
+      # Keep the repository-managed CodeQL default setup for Go.
+      codeql-languages: ""
+
+  test:
+    name: Go checks and coverage
+    # TODO: Replace this candidate pin with a released SHA after https://github.com/hoverkraft-tech/ci-github-go/pull/14
+    uses: hoverkraft-tech/ci-github-go/.github/workflows/continuous-integration.yml@388094568fd032e8745c061821d3f94ff9f791ad # PR #14 (unreleased)
+    permissions:
+      actions: read
+      contents: read
+      id-token: write
+
+  docker-build-images:
+    name: "Docker: Build Images"
+    needs: [lint, test]
+    uses: hoverkraft-tech/ci-github-container/.github/workflows/docker-build-images.yml@a5dc1ea7c1f4c2dffc3267c5be7304d01284f2ec # 4.2.1
+    permissions:
+      attestations: write
+      actions: read
+      contents: read
+      id-token: write
+      issues: read
+      packages: write
+      pull-requests: read
+    secrets:
+      oci-registry-password: ${{ secrets.GITHUB_TOKEN }}
+    with:
+      candidate: ${{ inputs.candidate-images }}
+      images: |
+        [{
+          "name": "app",
+          "dockerfile": "./Dockerfile",
+          "platforms": [
+            "linux/amd64",
+            "linux/arm64"
+          ]
+        }]
+  test-image:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux/amd64
+            runner: ubuntu-latest
+          - platform: linux/arm64
+            runner: ubuntu-24.04-arm
+    name: Test container authentication
+    needs: docker-build-images
+    runs-on: ${{ matrix.runner }}
+    permissions:
+      actions: read
+      contents: read
+      packages: read
+    outputs:
+      validated-images: ${{ needs.docker-build-images.outputs.built-images }}
+      helm-set: ${{ steps.image.outputs.helm-set }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hoverkraft-tech/ci-github-container/actions/docker/setup@3a669abdd308f05e7f43e16b57f0d40bed555969 # PR #1003 (unreleased)
+        with:
+          setup-buildx: "false"
+          oci-registry-username: ${{ github.actor }}
+          oci-registry-password: ${{ github.token }}
+      - name: Test the production image on each published platform
+        uses: hoverkraft-tech/ci-github-container/actions/docker/test-image@3a669abdd308f05e7f43e16b57f0d40bed555969 # PR #1003 (unreleased)
+        with:
+          image: ${{ fromJSON(needs.docker-build-images.outputs.built-images).app.images[0] }}
+          working-directory: tests/container-image
+          platform: ${{ matrix.platform }}
+
+      - name: Map the validated digest into chart values
+        id: image
+        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          BUILT_IMAGES: ${{ needs.docker-build-images.outputs.built-images }}
+        with:
+          script: |
+            const { images, digest } = JSON.parse(process.env.BUILT_IMAGES).app;
+            const reference = images[0].split('@')[0];
+            const separator = reference.lastIndexOf(':');
+            if (separator <= reference.lastIndexOf('/') || !/^sha256:[a-f0-9]{64}$/.test(digest)) {
+              throw new Error('Expected a tagged image with an immutable digest');
+            }
+            core.setOutput('helm-set', [
+              'securityHeader.value=ci-test-value',
+              `image.repository=${reference.slice(0, separator)}`,
+              `image.tag=${reference.slice(separator + 1)}@${digest}`,
+              'imagePullSecrets[0].name=regcred',
+            ].join('\n'));
+
+  chart-testing:
+    name: Test chart with the validated image
+    needs: [docker-build-images, test-image]
+    uses: hoverkraft-tech/ci-github-container/.github/workflows/helm-chart-ci.yml@a5dc1ea7c1f4c2dffc3267c5be7304d01284f2ec # 4.2.1
+    permissions:
+      contents: read
+      packages: read
+    with:
+      path: helm/chart
+      config: ct.yaml
+      images: ${{ needs.docker-build-images.outputs.built-images }}
+      helm-set: ${{ needs.test-image.outputs.helm-set }}

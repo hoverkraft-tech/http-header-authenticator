@@ -1,141 +1,61 @@
+---
 name: Internal - Common Continuous Integration tasks
 
 on:
   workflow_call:
     inputs:
-      tag:
-        description: "Tag Version (semver - x.x.x)"
-        type: string
-        required: false
+      candidate-images:
+        description: Build temporary candidate images for release validation
+        type: boolean
+        default: false
     outputs:
-      built-images:
-        value: ${{ jobs.docker-build-images.outputs.built-images }}
+      chart-helm-set:
+        description: Installation overrides for the validated immutable image
+        value: ${{ jobs.checks.outputs.chart-helm-set }}
+      job-results:
+        description: Build and validation results for promotion
+        value: ${{ jobs.checks.outputs.job-results }}
+
+permissions: {}
 
 jobs:
-
-  golangci-lint:
-    name: "Go: Lint"
-    runs-on: self-hosted
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-      - name: Install Go
-        uses: actions/setup-go@v5.0.0
-        with:
-          go-version: '1.21'
-      - name: Run linters
-        uses: golangci/golangci-lint-action@v4
-        with:
-          version: v1.54
-
-  go-test:
-    name: "Go: Test"
-    strategy:
-      matrix:
-        go-version: ['1.21']
-        platform: [self-hosted]
-    runs-on: ${{ matrix.platform }}
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-      - name: Install Go
-        if: success()
-        uses: actions/setup-go@v5.0.0
-        with:
-          go-version: ${{ matrix.go-version }}
-      - name: Run tests
-        run: go test ./... -v -covermode=count
-
-  go-coverage:
-    name: "Go: Coverage"
-    runs-on: self-hosted
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-      - name: Install Go
-        if: success()
-        uses: actions/setup-go@v5.0.0
-        with:
-          go-version: '1.21'
-      - name: Calc coverage
-        run: |
-          go test ./... -v -covermode=count -coverprofile=coverage.out
-      - name: Convert coverage.out to coverage.lcov
-        uses: jandelgado/gcov2lcov-action@v1.0.9
-        with:
-          version: v1.0.6
-      - name: Coveralls
-        uses: coverallsapp/github-action@v2.2.3
-        with:
-          github-token: ${{ secrets.github_token }}
-          file: coverage.lcov
-          allow-empty: true
-
-  chart-testing:
-    name: "Helm: Chart Testing"
-    runs-on: self-hosted
-    steps:
-
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      # Install tools with asdf
-      - name: Install tools with asdf
-        uses: asdf-vm/actions/install@v3
-
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.9'
-          check-latest: true
-
-      - name: Set up chart-testing
-        uses: helm/chart-testing-action@v2.6.1
-
-      - name: Run chart-testing (list-changed)
-        id: list-changed
-        run: |
-          changed=$(ct list-changed --target-branch ${{ github.event.repository.default_branch }})
-          if [[ -n "$changed" ]]; then
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Run chart-testing (lint)
-        if: steps.list-changed.outputs.changed == 'true'
-        run: ct lint --target-branch ${{ github.event.repository.default_branch }}
-
-      - name: Create kind cluster
-        if: steps.list-changed.outputs.changed == 'true'
-        uses: helm/kind-action@v1.9.0
-
-      - name: Run chart-testing (install)
-        if: steps.list-changed.outputs.changed == 'true'
-        run: ct install --target-branch ${{ github.event.repository.default_branch }}
-
-  docker-build-images:
-    name: "Docker: Build Images"
-    needs: [golangci-lint, go-test, go-coverage, chart-testing]
-    uses: hoverkraft-tech/ci-github-container/.github/workflows/docker-build-images.yml@0.15.1
+  checks:
+    uses: $/.github/workflows/__checks.yml
     permissions:
-      actions: write
+      actions: read
       contents: read
-      id-token: write
-      issues: read
+      issues: write
       packages: write
-      pull-requests: read
-    secrets:
-      oci-registry-password: ${{ secrets.GITHUB_TOKEN }}
+      pull-requests: write
+      security-events: write
+      statuses: write
+      id-token: write
+      attestations: write
     with:
-      runs-on: '["self-hosted"]'
-      oci-registry: "ghcr.io"
-      images: |
-        [{
-          "name": "app",
-          "tag": "${{ inputs.tag }}",
-          "dockerfile": "./Dockerfile",
-          "platforms": [
-            "linux/amd64",
-            "linux/arm64"
-          ]
-        }]
+      candidate-images: ${{ inputs.candidate-images }}
+  reports:
+    if: always()
+    needs: checks
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/publish-ci-reports.yml@26f3d6878844ec53849eec6ac75af8d14ea402e9 # 5.0.0
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+      code-quality: write
+      id-token: write
+      security-events: write
+    with:
+      job-results: ${{ needs.checks.outputs.job-results || toJSON(needs) }}
+      test-coverage-reporters: |
+        auto
+        coveralls
+  complete:
+    name: CI complete
+    if: always()
+    needs:
+      - checks
+      - reports
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/check-jobs.yml@26f3d6878844ec53849eec6ac75af8d14ea402e9 # 5.0.0
+    permissions: {}
+    with:
+      job-results: ${{ toJSON(needs) }}
