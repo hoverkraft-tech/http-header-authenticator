@@ -46,6 +46,8 @@ workflow as the overall CI verdict.
 
 Pull requests, merge queues and main-branch pushes run the shared language checks
 and repository linter. A weekly run detects newly disclosed dependency vulnerabilities.
+Repository lint uses Common's default scope: changed files on pull requests and
+all files on other triggers, matching the other consumer projects.
 Shared CI reports consolidate native reports after the producer jobs finish; producer
 failures continue to block validation. The semantic PR workflow and repository linter
 share [.commitlintrc.json](../../.commitlintrc.json).
@@ -58,7 +60,8 @@ with the first containing release after the supporting PRs merge.
 Dependabot is the primary updater for Go modules, GitHub Actions, Docker images
 and devcontainer features, with weekly groups and a seven-day cooldown.
 Renovate is limited to versions outside those supported manifests: Go and
-golangci-lint feature options, and the govulncheck version embedded in the Makefile.
+golangci-lint feature options, and the govulncheck version and Goss image tag/digest
+embedded in the Makefile.
 It also maintains the explicit Go `toolchain` directive and the Helm CLI in
 `.tool-versions`. It cannot update module dependencies or raise the minimum Go version.
 The scheduled [Renovate workflow](../../.github/workflows/__renovate.yml) uses
@@ -68,8 +71,9 @@ Review the lockfile and run `make ci` when updating dependencies or features.
 
 ## Image and chart checks
 
-Tests run on Go 1.26 and 1.27 with race detection and detailed JUnit results for
-both runtimes. Lint, audit, build and atomic coverage run once on Go 1.27. The
+Tests run once with race detection and detailed JUnit results, using the Go
+toolchain declared in `go.mod`, aligned with the production Dockerfile.
+Lint, audit, build and atomic coverage use the same toolchain. The
 shared Go action retains the native coverage profile and validates source paths.
 
 One terminal `reports` job waits for all code, container and Helm checks. It
