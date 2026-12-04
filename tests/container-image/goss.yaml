@@ -1,0 +1,10 @@
+---
+command:
+  application-user:
+    exec: id -u
+    exit-status: 0
+    stdout: ["10001"]
+  authentication:
+    exec: sh /goss/check-http.sh
+    exit-status: 0
+    timeout: 25000

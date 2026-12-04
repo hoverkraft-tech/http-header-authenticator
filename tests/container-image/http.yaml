@@ -1,0 +1,16 @@
+---
+http:
+  health:
+    url: http://127.0.0.1:8080/health
+    status: 200
+  accepted-header:
+    url: http://127.0.0.1:8080/check
+    request-headers: ["X-Test-Token: ci-test-value"] # gitleaks:allow - test token
+    status: 200
+  wrong-header:
+    url: http://127.0.0.1:8080/check
+    request-headers: ["X-Test-Token: wrong-value"] # gitleaks:allow - invalid test token
+    status: 403
+  missing-header:
+    url: http://127.0.0.1:8080/check
+    status: 403
