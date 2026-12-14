@@ -25,9 +25,7 @@ jobs:
     permissions:
       actions: read
       contents: read
-      issues: write
       packages: read
-      pull-requests: write
       security-events: write
       statuses: write
     with:
@@ -37,11 +35,10 @@ jobs:
   test:
     name: Go checks and coverage
     # TODO: Replace this candidate pin with a released SHA after https://github.com/hoverkraft-tech/ci-github-go/pull/14
-    uses: hoverkraft-tech/ci-github-go/.github/workflows/continuous-integration.yml@388094568fd032e8745c061821d3f94ff9f791ad # PR #14 (unreleased)
+    uses: hoverkraft-tech/ci-github-go/.github/workflows/continuous-integration.yml@f24d342beb4b7e7e8a1ce3604c69dbb5c856f294 # PR #14 (unreleased)
     permissions:
       actions: read
       contents: read
-      id-token: write
 
   docker-build-images:
     name: "Docker: Build Images"
@@ -49,7 +46,6 @@ jobs:
     uses: hoverkraft-tech/ci-github-container/.github/workflows/docker-build-images.yml@495b81d2aff235bb134d63e76850c40bb6e25808 # 5.0.0
     permissions:
       attestations: write
-      actions: read
       contents: read
       id-token: write
       issues: read
