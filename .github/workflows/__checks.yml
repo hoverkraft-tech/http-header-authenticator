@@ -46,7 +46,7 @@ jobs:
   docker-build-images:
     name: "Docker: Build Images"
     needs: [lint, test]
-    uses: hoverkraft-tech/ci-github-container/.github/workflows/docker-build-images.yml@a5dc1ea7c1f4c2dffc3267c5be7304d01284f2ec # 4.2.1
+    uses: hoverkraft-tech/ci-github-container/.github/workflows/docker-build-images.yml@495b81d2aff235bb134d63e76850c40bb6e25808 # 5.0.0
     permissions:
       attestations: write
       actions: read
@@ -91,14 +91,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      # TODO: Pin setup and test-image to the first release containing https://github.com/hoverkraft-tech/ci-github-container/pull/1003
-      - uses: hoverkraft-tech/ci-github-container/actions/docker/setup@6b68b78c031dcd64612e18e2a467e4435a208c53 # main after PR #1003
+      - uses: hoverkraft-tech/ci-github-container/actions/docker/setup@495b81d2aff235bb134d63e76850c40bb6e25808 # 5.0.0
         with:
           setup-buildx: "false"
           oci-registry-username: ${{ github.actor }}
           oci-registry-password: ${{ github.token }}
       - name: Test the production image on each published platform
-        uses: hoverkraft-tech/ci-github-container/actions/docker/test-image@6b68b78c031dcd64612e18e2a467e4435a208c53 # main after PR #1003
+        uses: hoverkraft-tech/ci-github-container/actions/docker/test-image@495b81d2aff235bb134d63e76850c40bb6e25808 # 5.0.0
         with:
           image: ${{ fromJSON(needs.docker-build-images.outputs.built-images).app.images[0] }}
           working-directory: tests/container-image
@@ -127,7 +126,7 @@ jobs:
   chart-testing:
     name: Test chart with the validated image
     needs: [docker-build-images, test-image]
-    uses: hoverkraft-tech/ci-github-container/.github/workflows/helm-chart-ci.yml@a5dc1ea7c1f4c2dffc3267c5be7304d01284f2ec # 4.2.1
+    uses: hoverkraft-tech/ci-github-container/.github/workflows/helm-chart-ci.yml@495b81d2aff235bb134d63e76850c40bb6e25808 # 5.0.0
     permissions:
       contents: read
       packages: read
