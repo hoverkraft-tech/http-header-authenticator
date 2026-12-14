@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   prepare:
-    uses: hoverkraft-tech/ci-github-container/.github/workflows/prepare-chart-release.yml@a5dc1ea7c1f4c2dffc3267c5be7304d01284f2ec # 4.2.1
+    uses: hoverkraft-tech/ci-github-container/.github/workflows/prepare-chart-release.yml@495b81d2aff235bb134d63e76850c40bb6e25808 # 5.0.0
     permissions:
       actions: write
       contents: write
@@ -54,8 +54,7 @@ jobs:
 
   promote:
     needs: [prepare, validate]
-    # TODO: Replace this candidate pin with a released SHA after https://github.com/hoverkraft-tech/ci-github-container/pull/1001
-    uses: hoverkraft-tech/ci-github-container/.github/workflows/docker-promote-images.yml@78475098cae821b5c4f09a3bc13385b79530a294 # PR #1001 (unreleased)
+    uses: hoverkraft-tech/ci-github-container/.github/workflows/docker-promote-images.yml@495b81d2aff235bb134d63e76850c40bb6e25808 # 5.0.0
     permissions:
       actions: read
       attestations: read
@@ -76,7 +75,7 @@ jobs:
 
   release-chart:
     needs: [prepare, validate, promote]
-    uses: hoverkraft-tech/ci-github-container/.github/workflows/helm-chart-release.yml@a5dc1ea7c1f4c2dffc3267c5be7304d01284f2ec # 4.2.1
+    uses: hoverkraft-tech/ci-github-container/.github/workflows/helm-chart-release.yml@495b81d2aff235bb134d63e76850c40bb6e25808 # 5.0.0
     permissions:
       contents: read
       packages: write
