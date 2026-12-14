@@ -91,13 +91,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: hoverkraft-tech/ci-github-container/actions/docker/setup@3a669abdd308f05e7f43e16b57f0d40bed555969 # PR #1003 (unreleased)
+      # TODO: Pin setup and test-image to the first release containing https://github.com/hoverkraft-tech/ci-github-container/pull/1003
+      - uses: hoverkraft-tech/ci-github-container/actions/docker/setup@6b68b78c031dcd64612e18e2a467e4435a208c53 # main after PR #1003
         with:
           setup-buildx: "false"
           oci-registry-username: ${{ github.actor }}
           oci-registry-password: ${{ github.token }}
       - name: Test the production image on each published platform
-        uses: hoverkraft-tech/ci-github-container/actions/docker/test-image@3a669abdd308f05e7f43e16b57f0d40bed555969 # PR #1003 (unreleased)
+        uses: hoverkraft-tech/ci-github-container/actions/docker/test-image@6b68b78c031dcd64612e18e2a467e4435a208c53 # main after PR #1003
         with:
           image: ${{ fromJSON(needs.docker-build-images.outputs.built-images).app.images[0] }}
           working-directory: tests/container-image
