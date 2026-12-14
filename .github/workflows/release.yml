@@ -55,7 +55,7 @@ jobs:
   promote:
     needs: [prepare, validate]
     # TODO: Replace this candidate pin with a released SHA after https://github.com/hoverkraft-tech/ci-github-container/pull/1001
-    uses: hoverkraft-tech/ci-github-container/.github/workflows/docker-promote-images.yml@c9feed706862fc88f0fd33d287e6d6c12e738f74 # PR #1001 (unreleased)
+    uses: hoverkraft-tech/ci-github-container/.github/workflows/docker-promote-images.yml@78475098cae821b5c4f09a3bc13385b79530a294 # PR #1001 (unreleased)
     permissions:
       actions: read
       attestations: read
@@ -64,9 +64,8 @@ jobs:
       packages: write
       pull-requests: read
     with:
-      job-results: ${{ needs.validate.outputs.job-results }}
-      additional-destinations: |
-        {"app":["docker.io/webofmars/http-header-authenticator:${{ needs.prepare.outputs.tag }}"]}
+      checks: ${{ toJSON(needs) }}
+      copy-to: docker.io/webofmars/http-header-authenticator:${{ needs.prepare.outputs.tag }}
     secrets:
       oci-registry-password: ${{ secrets.GITHUB_TOKEN }}
       destination-credentials: |
