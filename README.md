@@ -1,7 +1,7 @@
 # http-header-authenticator
 
 <div align="center">
-  <img src="https://github.com/hoverkraft-tech.png" alt="Hoverkraft logo" width="200" />
+  <img src=".github/logo.svg" alt="HTTP Header Authenticator logo" width="200" />
 </div>
 
 ---
