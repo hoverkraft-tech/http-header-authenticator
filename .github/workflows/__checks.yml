@@ -28,17 +28,15 @@ jobs:
       packages: read
       security-events: write
       statuses: write
-    with:
-      # Keep the repository-managed CodeQL default setup for Go.
-      codeql-languages: ""
 
   test:
     name: Go checks and coverage
     # TODO: Replace this candidate pin with a released SHA after https://github.com/hoverkraft-tech/ci-github-go/pull/14
-    uses: hoverkraft-tech/ci-github-go/.github/workflows/continuous-integration.yml@e1f981463178ed10f4b52165ca498482d6b4838d # PR #14 (unreleased)
+    uses: hoverkraft-tech/ci-github-go/.github/workflows/continuous-integration.yml@b55b6f1c5af7f120c7e597a142944c0876e5bd87 # PR #14 (unreleased)
     permissions:
       actions: read
       contents: read
+      security-events: write
 
   docker-build-images:
     name: "Docker: Build Images"
