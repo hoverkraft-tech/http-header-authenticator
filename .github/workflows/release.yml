@@ -72,7 +72,7 @@ jobs:
       destination-credentials: |
         {"docker.io":{
           "username":${{ toJSON(vars.DOCKERHUB_REGISTRY_USERNAME) }},
-          "password":${{ toJSON(secrets.DOCKERHUB_REGISTRY_PASSWORD) }}
+          "password":${{ toJSON(vars.DOCKERHUB_REGISTRY_USERNAME && secrets.DOCKERHUB_REGISTRY_PASSWORD) }}
         }}
 
   release-chart:
