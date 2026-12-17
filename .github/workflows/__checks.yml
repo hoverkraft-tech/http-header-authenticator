@@ -21,7 +21,7 @@ permissions: {}
 jobs:
   lint:
     name: Repository quality
-    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@d851f5469b2817379e43e1f56e4a771ef9f1114e # 7.0.1
+    uses: hoverkraft-tech/ci-github-common/.github/workflows/linter.yml@8a59f38999bcf4993b2edcaa43522d5d3d39078f # 7.0.2
     permissions:
       actions: read
       contents: read
@@ -35,7 +35,7 @@ jobs:
   test:
     name: Go checks and coverage
     # TODO: Replace this candidate pin with a released SHA after https://github.com/hoverkraft-tech/ci-github-go/pull/14
-    uses: hoverkraft-tech/ci-github-go/.github/workflows/continuous-integration.yml@f24d342beb4b7e7e8a1ce3604c69dbb5c856f294 # PR #14 (unreleased)
+    uses: hoverkraft-tech/ci-github-go/.github/workflows/continuous-integration.yml@e1f981463178ed10f4b52165ca498482d6b4838d # PR #14 (unreleased)
     permissions:
       actions: read
       contents: read
@@ -43,7 +43,7 @@ jobs:
   docker-build-images:
     name: "Docker: Build Images"
     needs: [lint, test]
-    uses: hoverkraft-tech/ci-github-container/.github/workflows/docker-build-images.yml@495b81d2aff235bb134d63e76850c40bb6e25808 # 5.0.0
+    uses: hoverkraft-tech/ci-github-container/.github/workflows/docker-build-images.yml@0335e2fb19adfc0d098125bcd263cb922a828277 # 5.0.1
     permissions:
       attestations: write
       contents: read
@@ -87,13 +87,13 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: hoverkraft-tech/ci-github-container/actions/docker/setup@495b81d2aff235bb134d63e76850c40bb6e25808 # 5.0.0
+      - uses: hoverkraft-tech/ci-github-container/actions/docker/setup@0335e2fb19adfc0d098125bcd263cb922a828277 # 5.0.1
         with:
           setup-buildx: "false"
           oci-registry-username: ${{ github.actor }}
           oci-registry-password: ${{ github.token }}
       - name: Test the production image on each published platform
-        uses: hoverkraft-tech/ci-github-container/actions/docker/test-image@495b81d2aff235bb134d63e76850c40bb6e25808 # 5.0.0
+        uses: hoverkraft-tech/ci-github-container/actions/docker/test-image@0335e2fb19adfc0d098125bcd263cb922a828277 # 5.0.1
         with:
           image: ${{ fromJSON(needs.docker-build-images.outputs.built-images).app.images[0] }}
           working-directory: tests/container-image
@@ -122,7 +122,7 @@ jobs:
   chart-testing:
     name: Test chart with the validated image
     needs: [docker-build-images, test-image]
-    uses: hoverkraft-tech/ci-github-container/.github/workflows/helm-chart-ci.yml@495b81d2aff235bb134d63e76850c40bb6e25808 # 5.0.0
+    uses: hoverkraft-tech/ci-github-container/.github/workflows/helm-chart-ci.yml@0335e2fb19adfc0d098125bcd263cb922a828277 # 5.0.1
     permissions:
       contents: read
       packages: read
