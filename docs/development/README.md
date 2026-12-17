@@ -110,10 +110,9 @@ Chart validation uses the synthetic token in
 [ci/default-values.yaml](../../helm/chart/ci/default-values.yaml). Production installs
 must provide `securityHeader.value`; the chart has no default authentication token.
 
-The existing GitHub CodeQL default setup continues to scan Go. The shared
-linter disables its additional CodeQL job because GitHub rejects advanced-setup
-results while default setup is enabled. Actionlint, Zizmor and Checkov still check
-workflow correctness and security.
+Common's linter runs CodeQL for GitHub Actions. Go CI runs CodeQL for Go.
+Keep GitHub's default setup disabled so GitHub accepts both workflow uploads.
+Actionlint, Zizmor and Checkov also check workflow correctness and security.
 
 ### Container checks
 
