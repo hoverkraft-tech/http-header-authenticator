@@ -31,8 +31,7 @@ jobs:
 
   test:
     name: Go checks and coverage
-    # TODO: Replace this candidate pin with a released SHA after https://github.com/hoverkraft-tech/ci-github-go/pull/14
-    uses: hoverkraft-tech/ci-github-go/.github/workflows/continuous-integration.yml@b55b6f1c5af7f120c7e597a142944c0876e5bd87 # PR #14 (unreleased)
+    uses: hoverkraft-tech/ci-github-go/.github/workflows/continuous-integration.yml@0e79154eb1bc6ec9462746d15c7a2de73b051e32 # 1.0.0
     permissions:
       actions: read
       contents: read
